@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>回放标签内容汇总（本地独立查看）</title>
+	<style>
+		body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.7; color: #333; background: #f5f7fa; margin: 0; }
+		.container { max-width: 920px; margin: 0 auto; padding: 30px 24px 60px; background: #fff; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+		h1 { color: #2c3e50; text-align: center; margin-bottom: 8px; }
+		h2 { color: #d32f2f; border-bottom: 2px solid #d32f2f; padding-bottom: 6px; margin-top: 42px; }
+		h3 { color: #2c3e50; margin-top: 28px; }
+		p { margin: 10px 0; }
+		ul { margin: 10px 0 10px 22px; padding: 0; }
+		li { margin-bottom: 6px; }
+		code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.9em; }
+		pre { background: #f8f8f8; padding: 15px; border-radius: 5px; overflow-x: auto; border-left: 4px solid #d32f2f; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.88em; }
+		.code-block { background: #f8f8f8; border-left: 4px solid #d32f2f; border-radius: 5px; padding: 0; margin: 15px 0; }
+		.code-block pre { border-left: none; margin: 0; }
+		table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+		th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; vertical-align: top; }
+		th { background: #d32f2f; color: #fff; font-weight: bold; }
+		tbody tr:nth-child(even) { background: #fafafa; }
+		.tip-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 16px; margin: 15px 0; border-radius: 0 4px 4px 0; }
+		.highlight-box { background: #e8f5e9; border-left: 4px solid #43a047; padding: 12px 16px; margin: 15px 0; border-radius: 0 4px 4px 0; }
+		.comparison-table { margin: 15px 0; }
+		.lead { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px 16px; margin: 0 0 10px; border-radius: 0 4px 4px 0; }
+		a { color: #007bff; }
+		.src-tag { display: inline-block; font-size: 12px; color: #888; background: #eee; padding: 2px 8px; border-radius: 3px; margin-left: 8px; }
+	</style>
+</head>
+<body>
+<div class="container">
+	<h1>回放标签内容汇总</h1>
+	<div class="lead">
+		本文件为<strong>本地独立查看稿</strong>，从以下教学页原样抽取「指定内容回放 / 回放标签」相关内容合并而成，<strong>未在任何 index 中引用</strong>，仅供一次性通读。来源章节：<code>archive_system.html</code> 第 1 节、<code>variables.html</code> 第 7 / 7.2 节、<code>API.html</code> 第 20 节。
+	</div>
+
+	<!-- ============ 一、存档系统 ============ -->
+	<h2>一、指定内容回放（archive_system.html 第 1 节）<span class="src-tag">存档系统详解</span></h2>
+	<h3 id="replay-archive">指定内容回放</h3>
+	<p>除底层接口外，saves.html 还提供一处面向玩家的交互：页面上的"指定内容回放"列出已解锁的段落，点一下就从该段起点重看，跑到终点标记自动返回本页。它由三部分组成 —— 剧本里的起止标记、变量系统里的回放状态与解锁记录，以及页面里的登记表与运行器。</p>
+	<div class="code-block">
+<pre>// 剧本侧：在要回看的段落首尾各放一行标记（整行只有这一句）
+{ text: "", command: "$tf.isReplayBegin = 1" }
+...
+{ text: "", command: "$tf.isReplayEnd = 1" }</pre>
+	</div>
+	<p>两个标记都必须是<strong>整行严格形</strong>：整行只有这一句，不带 <code>?</code> 条件、不混别的语句；写成 <code>text</code> 字段里的台词不会被识别。它们<strong>不是变量</strong>，解析层直接丢弃，只在剧本里当范围哨兵。</p>
+	<ul>
+		<li><strong>取行规则</strong>：标记行是纯标记行（没有台词）时，起点取下一行、终点停在标记处；标记行本身带台词时，起点就是该行、终点在该行显示完之后。</li>
+		<li><strong>解锁只发生在正片</strong>：普通播放跑到 <code>$tf.isReplayEnd = 1</code> 才把这段记进解锁表（键 = 登记的结束文件名），跑到开始标记什么也不做 —— 所以"先在正片里真的走完这一段"是重看的前提。</li>
+		<li><strong>"全部鉴赏"不解锁</strong>：开启时只把未解锁的条目一并列出来（卡片带"（全部鉴赏预览）"后缀），一个字都不写；此时正片跑到终点也不会记解锁。</li>
+		<li><strong>回放期间冻结写入</strong>：<code>f.</code> 与 <code>sf.</code> 的写入被拦截（剧本、插件、控制台一视同仁），<code>tf.</code> 照常可用；场景完成标记、进度快照、存档槽一律不写，快进（SKIP）也被禁用。回放读到的是进入时的那份状态，退出后真实进度不受影响。</li>
+		<li><strong>结束方式</strong>：跑到终点标记即返回本页；剧本若先一步结束（走到末尾或跳到别处），同样直接返回。</li>
+	</ul>
+	<p>登记表是页面里的 <code>REPLAY_RECORDS</code> 数组，每条记录可用字段如下：</p>
+	<div class="comparison-table">
+		<table>
+			<thead>
+				<tr>
+					<th>字段</th>
+					<th>含义</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><code>title</code></td>
+					<td>卡片上显示的名字，必填</td>
+				</tr>
+				<tr>
+					<td><code>begin</code></td>
+					<td>起点剧本文件名（不含 <code>.html</code>），必填</td>
+				</tr>
+				<tr>
+					<td><code>again</code></td>
+					<td>可选：跨多个文件时中间经过的文件名数组</td>
+				</tr>
+				<tr>
+					<td><code>end</code></td>
+					<td>终点剧本文件名；省略时等于 <code>begin</code>（单文件回放）</td>
+				</tr>
+				<tr>
+					<td><code>id</code></td>
+					<td>可选：条目标识；省略时按 <code>title</code> 自动生成</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<p>按跨度分三种情况：单文件（只填 <code>begin</code>）、两个文件（<code>begin</code> + <code>end</code>）、跨三个及以上文件（再补 <code>again</code>）。中间文件只负责串场，里面不该出现起止标记。</p>
+	<p>解锁记录写在独立的 <code>localStorage.shiori_replay_unlocked</code> 里（键 = 结束文件名），不属于 <code>gameProgress</code>：页面上的"重置进度"不会清掉它，调试菜单的"清除所有存档"会连它一起清。</p>
+	<div class="highlight-box">
+		<strong>自查：</strong>
+		带 <code>?debug=1</code> 打开本页，或在"全部鉴赏"开启时，回放区下方会出现"检查回放配置"按钮。它逐条核对剧本文件是否存在、标记是否为严格形、跳转链是否连通，报出的行号是 <code>scenes/</code> 下磁盘源文件的物理行号（已剔除服务端注入行）；结果可复制或导出为 log。
+	</div>
+
+	<!-- ============ 二、变量与运算符 ============ -->
+	<h2>二、回放相关变量（variables.html 第 7 / 7.2 节）<span class="src-tag">变量与运算符</span></h2>
+
+	<h3>7. 变量写入限制（摘录：tf.allclear / tf.isReplay）</h3>
+	<table>
+		<tr><th>变量</th><th>含义</th><th>写入规则</th></tr>
+		<tr>
+			<td><code>tf.allclear</code></td>
+			<td>宿主调试开关（「开启全部鉴赏」），剧本<strong>不可写</strong>。打开后对变量与分支的影响见 <a href="variables.html#sysvar-allclear">7.1</a></td>
+			<td>记 error 诊断并拒绝写入</td>
+		</tr>
+		<tr>
+			<td><code>tf.isReplay</code></td>
+			<td>回放模式载荷，由存档页「指定内容回放」入口维护，剧本<strong>不可写</strong>；配套的 <code>tf.isReplayBegin</code> / <code>tf.isReplayEnd</code> 是回放范围标记，解析层直接丢弃。见 <a href="#sysvar-replay">7.2</a></td>
+			<td>写 <code>tf.isReplay</code> 记 error 诊断并拒绝；写两个 <code>isReplay*</code> 标记则静默丢弃（不落值、不报错）</td>
+		</tr>
+	</table>
+	<div class="code-block">
+<pre>$sf.clear = 1        // 合法：标记已通关一次
+$sf.clear = 0        // 拒绝：0 只是默认值，不允许回退
+$sf.clear = 2        // 拒绝：取值越界
+$tf.allclear = 1     // 拒绝：宿主调试开关，剧本不可写
+$tf.isReplay = 1     // 拒绝：由存档页回放入口维护</pre>
+	</div>
+
+	<h3 id="sysvar-replay">7.2 tf.isReplay 家族：回放范围标记</h3>
+	<p><code>tf.isReplay</code> 由存档页的「指定内容回放」入口写入，进入回放时带着一份载荷（记录 id、标题、起止文件、跳转链）跨页面存活，回放抵达终点即被清掉。和它配套的两个名字<strong>不是变量</strong>，只是写在剧本里的范围标记：</p>
+	<table>
+		<thead>
+			<tr><th>名字</th><th>形态</th><th>规则</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><code>tf.isReplay</code></td>
+				<td>真变量（对象载荷）</td>
+				<td>由存档页回放入口维护，剧本写它记 error 并拒绝；查询当前是否处于回放用 <code>VarSpace.isReplaying()</code></td>
+			</tr>
+			<tr>
+				<td><code>tf.isReplayBegin</code></td>
+				<td>回放起点标记，<strong>不是真变量</strong></td>
+				<td>解析层直接丢弃：不落值、不报错，只在剧本里当范围标记</td>
+			</tr>
+			<tr>
+				<td><code>tf.isReplayEnd</code></td>
+				<td>回放终点标记，<strong>不是真变量</strong></td>
+				<td>同上；正片跑到它才写解锁记录</td>
+			</tr>
+		</tbody>
+	</table>
+	<p>两个标记都必须是<strong>整行严格形</strong>：整行只有这一句，不带 <code>?</code> 条件、不带别的语句。</p>
+	<div class="code-block">
+<pre>{ text: "", command: "$tf.isReplayBegin = 1" }   // 起点标记
+{ text: "", command: "$tf.isReplayEnd = 1" }     // 终点标记
+
+$tf.isReplayEnd = 1               // 正确：整行只有这一句
+tf.isReplayEnd = 1                // 漏了 $ 引导：不执行、不识别
+$tf.isReplayEnd = 1; $f.x = 1     // 混入别的语句：不识别</pre>
+	</div>
+	<p>标记行写成<strong>纯标记行</strong>（<code>text</code> 为空，只留 <code>command</code>）时，起点取标记的下一行、终点取标记所在处；标记行本身也带台词时，起点变成该行本身、终点是该行显示完之后。</p>
+	<div class="tip-box">
+		<strong>解锁只发生在正片：</strong>普通播放跑到 <code>$tf.isReplayEnd = 1</code> 时才把这条回放记进解锁表（键 = 存档页记录里的 <code>end</code> 文件名）；跑到 <code>$tf.isReplayBegin = 1</code> 什么也不做。所以「先在正片里真的走完这一段」是重看的前提。<code>tf.allclear</code> 开启时一个字都不写 —— 它只改「能不能看见、能不能点」。
+	</div>
+	<p>回放期间 <code>f.</code> 与 <code>sf.</code> 的写入被<strong>冻结</strong>（剧本、插件、控制台一视同仁），<code>tf.</code> 照常可用；通关标识、场景完成标记、进度快照、存档槽一律不写。因此回放读到的是「进入回放时的那份状态」，退出后真实进度不受影响。</p>
+
+	<!-- ============ 三、API ============ -->
+	<h2>三、回放系统接口（API.html 第 20 节）<span class="src-tag">引擎对外 API 参考</span></h2>
+	<h2 id="replay">20. 回放系统接口（补充收录）</h2>
+	<p>「指定内容回放」让玩家在存档页选一段已解锁的剧情重看，跑到该段的结束标记自动返回存档页。它由三部分组成：剧本里的<b>起止标记</b>、<code>VarSpace</code> 里的<b>回放状态与解锁记录</b>，以及存档页的<b>登记表与运行器</b>。运行期遇到异常一律静默跳过，不影响剧情推进；玩家侧用法见 <a href="archive_system.html#replay" target="_blank">存档系统详细说明</a>，标记语法与写入限制见 <a href="variables.html#sysvar-replay" target="_blank">变量与运算符</a> 第 7.2 节。</p>
+
+	<h3>20.1 存储键与剧本标记</h3>
+	<table>
+		<tr><th>名称</th><th>位置</th><th>说明</th></tr>
+		<tr><td><code>shiori_tf_isreplay</code></td><td>sessionStorage</td><td>回放模式载荷（<code>tf.isReplay</code> 的承载键）。只在回放期间存在，抵达终点即清；场景页 <code>init()</code> 时恢复进 <code>tf</code>，并校验版本号与跳转链</td></tr>
+		<tr><td><code>shiori_replay_unlocked</code></td><td>localStorage</td><td>解锁记录，形如 <code>{ "&lt;end 文件名&gt;": 1 }</code>。键 = 条目的 <code>end</code> 字段（不含 .html）</td></tr>
+		<tr><td><code>shiori_tf_allclear</code></td><td>sessionStorage</td><td>「全部鉴赏」开关（宿主维护）。开启时回放条目照常显示，但<b>不写任何解锁记录</b></td></tr>
+	</table>
+	<p>剧本侧的起止标记写在 <code>$</code> 变量语句区，<b>必须严格形</b> —— 整行只有这一句、无 <code>?</code> 条件、无其它语句：</p>
+	<div class="code-block">
+<pre>{ text: "", command: "$tf.isReplayBegin = 1" }   // 回放起点
+{ text: "", command: "$tf.isReplayEnd = 1" }     // 回放终点（也是解锁点）</pre>
+	</div>
+	<div class="tip-box">
+		<strong>注意：</strong><code>tf.isReplayBegin</code> / <code>tf.isReplayEnd</code> 并不是真正的变量 —— 它们在语句编译阶段被静默丢弃，只由文本层按整行的严格形正则识别。写成台词、尾部混入其它语句、放进 <code>?</code> 条件分支都会导致运行时识别不到（存档页的「检查回放配置」会把这些写法逐条报出来）。
+	</div>
+
+	<h3>20.2 VarSpace 的回放 API</h3>
+	<table>
+		<tr><th>方法</th><th>参数</th><th>返回值</th><th>说明</th></tr>
+		<tr><td><code>isReplaying()</code></td><td>—</td><td>boolean</td><td>当前是否处于回放模式（<code>tf.isReplay</code> 存在）</td></tr>
+		<tr><td><code>getReplay()</code></td><td>—</td><td>Object|null</td><td>回放载荷本体（只读用途）：<code>{ v, title, begin, chain, … }</code>；非回放期返回 null</td></tr>
+		<tr><td><code>clearReplay()</code></td><td>—</td><td>void</td><td>退出回放：清 <code>tf.isReplay</code> 与承载键。不触碰 <code>f.</code> / <code>sf.</code>，不写解锁</td></tr>
+		<tr><td><code>readReplayUnlocked()</code></td><td>—</td><td>Object</td><td>读取解锁记录（键不存在或损坏时返回空对象）</td></tr>
+		<tr><td><code>isReplayUnlocked(file)</code></td><td><code>file</code> 条目的 <code>end</code> 字段</td><td>boolean</td><td>该回放是否已解锁</td></tr>
+		<tr><td><code>unlockReplay(file)</code></td><td><code>file</code> 当前剧本文件名（不含 .html）</td><td>boolean</td><td>写解锁记录。回放期调用返回 false；<code>tf.allclear</code> 开启时返回 false；已解锁时幂等返回 false；确实写入才返回 true</td></tr>
+	</table>
+	<p><code>isTempAllClear()</code> 查询 <code>tf.allclear</code> 状态；<code>unlockReplay()</code> 内部的 <code>_isAllClearOn()</code> 会同时看内存与 sessionStorage 承载键 —— 宿主的「开启全部鉴赏」是注入 JS 直接写键，页面不重载时内存尚未同步。</p>
+
+	<h3>20.3 gameEngine 的回放 API</h3>
+	<table>
+		<tr><th>方法</th><th>参数</th><th>返回值</th><th>说明</th></tr>
+		<tr><td><code>isReplayMode()</code></td><td>—</td><td>boolean</td><td>转调 <code>VarSpace.isReplaying()</code>；无 <code>VarSpace</code> 时返回 false</td></tr>
+		<tr><td><code>initReplayMode()</code></td><td>—</td><td>boolean</td><td>场景页开局调用：校验载荷有效、且当前文件在 <code>chain</code> 内，并收掉残留快进；校验失败会清掉回放模式</td></tr>
+		<tr><td><code>returnFromReplay()</code></td><td>—</td><td>void</td><td>结束回放并返回存档页：停 AUTO / 快进 → 清回放模式 → 清 <code>gameStateSnapshot</code> / <code>archiveLoadTarget</code> 残留</td></tr>
+		<tr><td><code>handleReplayMarker(line, index)</code></td><td><code>line</code> story 元素；<code>index</code> 该元素下标</td><td>string</td><td>标记分派，取值见下表</td></tr>
+	</table>
+	<p><code>handleReplayMarker()</code> 的三种返回：</p>
+	<table>
+		<tr><th>返回值</th><th>触发条件</th><th>结果</th></tr>
+		<tr><td><code>none</code></td><td>非标记行；或起点标记；或正片跑到终点标记</td><td>照常渲染与推进（正片跑到终点时顺带写解锁）</td></tr>
+		<tr><td><code>exit-now</code></td><td>回放中跑到终点标记，且该行除标记外无可见内容</td><td>立即返回存档页，不显示空文本框</td></tr>
+		<tr><td><code>exit-after</code></td><td>回放中跑到终点标记，但该行还带台词 / 立绘 / 背景等</td><td>先正常显示该行，等推进时再返回存档页</td></tr>
+	</table>
+	<div class="tip-box">
+		<strong>识别必须用 <code>displayLine</code> 的局部 <code>index</code>：</strong><code>gameEngine.state.currentLine</code> 在该函数尾部才赋值，命令执行期间读它会拿到上一行。
+	</div>
+
+	<h3>20.4 存档页 ReplayManager 与 REPLAY_RECORDS</h3>
+	<p>存档页 <code>html/saves.html</code> 不加载 <code>vars.js</code>（页面上没有 <code>VarSpace</code> / <code>gameEngine</code>），因此回放区自带一个页面级 <code>ReplayManager</code>，一切读写都直接走上面那三个 storage 键。条目表与开关写在同一个内联脚本里：</p>
+	<div class="code-block">
+<pre>const REPLAY_ENABLED = true;   // false 时整个回放区旁路，页面行为与旧版一致
+const REPLAY_RECORDS = [
+  { id: 'r1', title: '标题', begin: '1', again: ['2', '3'], end: '4' },
+  'id:r2;title:标题;begin:5;end:6'   // 也支持紧凑字符串写法
+];</pre>
+	</div>
+	<table>
+		<tr><th>字段</th><th>必填</th><th>说明</th></tr>
+		<tr><td><code>title</code></td><td>是</td><td>条目名，显示在卡片上</td></tr>
+		<tr><td><code>begin</code></td><td>是</td><td>起点剧本文件名（不含 .html，不带路径）</td></tr>
+		<tr><td><code>again</code></td><td>否</td><td>中间文件，单个字符串或数组；跨三个以上文件时用</td></tr>
+		<tr><td><code>end</code></td><td>否</td><td>终点剧本文件名；缺省等于 <code>begin</code>（单文件回放），同时是解锁键</td></tr>
+		<tr><td><code>id</code></td><td>否</td><td>条目标识；缺省按 <code>title</code> 生成</td></tr>
+	</table>
+	<table>
+		<tr><th>主要成员</th><th>说明</th></tr>
+		<tr><td><code>init()</code></td><td>读解锁记录与 allclear 状态、渲染回放卡片（页面加载时自动调用）</td></tr>
+		<tr><td><code>enter(rec)</code></td><td>进入回放：写载荷与承接键后跳 <code>../scenes/&lt;begin&gt;.html?startLine=</code></td></tr>
+		<tr><td><code>runCheck()</code></td><td>逐条检查配置与剧本，输出诊断报告（错误 / 警告 / 需确认 / 通过）</td></tr>
+		<tr><td><code>copyReport()</code> / <code>downloadReport()</code></td><td>复制报告 / 导出 log 文件</td></tr>
+		<tr><td><code>normalize()</code> / <code>scanStory()</code> / <code>normalizeInjected()</code></td><td>记录归一化、剧本 story 扫描、服务端注入行剔除（检查器内部使用）</td></tr>
+	</table>
+	<p><code>runCheck()</code> 报出的诊断码（英文短码 + 中文括号）：配置层 <code>E-FIELD-MISSING</code> / <code>E-UNKNOWN-FIELD</code> / <code>E-ID-DUP</code> / <code>E-FILE-INVALID</code> / <code>E-FILE-NOT-FOUND</code> / <code>E-STORY-PARSE</code>；剧本层 <code>E-BEGIN-MISSING</code> / <code>E-END-MISSING</code> / <code>E-MARK-NOT-STRICT</code> / <code>E-MARK-IN-AGAIN</code> / <code>W-END-BEFORE-BEGIN</code> / <code>E-CHAIN-BREAK</code> / <code>W-END-SHARED</code> / <code>W-LINE-SHIFT</code> / <code>I-OK</code>。运行期遇到任何一项都不报错，只在检查器里呈现。</p>
+
+	<h3>20.5 回放期被冻结的写入</h3>
+	<p>回放只是「重看」，绝不能污染真实进度。进入回放后，以下写入被冻结：</p>
+	<table>
+		<tr><th>层面</th><th>冻结范围</th></tr>
+		<tr><td>变量系统</td><td><code>f.</code> / <code>sf.</code> 的一切写入（<code>$</code> 语句区、<code>vars</code> 动作、<code>set()</code> / <code>setSF()</code> / <code>clearF()</code>、命名空间代理直写）；<code>tf.</code> 放行</td></tr>
+		<tr><td>存档模块</td><td><code>markSceneCompleted()</code>、<code>saveProgress()</code>、<code>saveCurrentSceneMarker()</code>、<code>saveStateSnapshot()</code>、<code>writeSceneEntrySnapshot()</code></td></tr>
+		<tr><td>演出控制</td><td>SKIP 快进被禁用（<code>toggleSkipMode()</code> 直接返回）</td></tr>
+		<tr><td>分支呈现</td><td><code>tf.allclear</code> 的按钮化分支被旁路，恢复默认的按序求值自动推进（否则中间文件的无条件直跳不会自动走）</td></tr>
+	</table>
+	<div class="highlight-box">
+		<strong>两条硬口径：</strong>① 解锁只发生在<b>正片</b> —— 普通播放跑到 <code>$tf.isReplayEnd = 1</code> 才写一笔；回放中跑到同一个标记只返回，不写解锁。② <code>tf.allclear</code>（「全部鉴赏」）只改「显示 / 可点」，开启时<b>绝不写任何存档、绝不解锁任何进度</b>。
+	</div>
+	<div class="tip-box">
+		<strong>延伸阅读：</strong>本页只列「有哪些接口」。剧本里怎么用指令触发这些能力请见 <a href="scripting.html" target="_blank">基础脚本语法与指令规范</a> 与 <a href="KSmacro.html" target="_blank">KS 宏与 DSL 语法指南</a>；变量读写的语义与限制请见 <a href="variables.html" target="_blank">变量与运算符</a>（回放标记见其 <a href="variables.html#sysvar-replay" target="_blank">7.2 节</a>）；立绘接口的完整配置请见 <a href="chars.html" target="_blank">立绘控制教程</a> 与 <a href="charsnew.html" target="_blank">高级立绘系统详细教学</a>；背景接口请见 <a href="background.html" target="_blank">背景转场教程</a>；存档、进度与回放用法的语义请见 <a href="archive_system.html#replay" target="_blank">存档系统详细说明</a> 与 <a href="lovesystem.html" target="_blank">好感度系统详解</a>。
+	</div>
+
+</div>
+</body>
+</html>
