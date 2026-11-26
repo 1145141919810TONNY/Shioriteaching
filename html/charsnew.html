@@ -515,6 +515,124 @@ chars=<span class="code-string">"[角色A 中 正面 服装1 表情101 20% 前�
                 <strong>延伸阅读：</strong>本页聚焦新版的两层叠加立绘系统。基础立绘写法与只控制单层时的指令请见 <a href="chars.html" target="_blank">立绘控制教程</a>；立绘资源的存放与命名请见 <a href="assets.html" target="_blank">资源管理与配置</a>；立绘相关的引擎对外方法请见 <a href="API.html#chars" target="_blank">引擎对外 API 参考</a> 第 7 节；立绘表情与好感度联动时用到的变量写法请见 <a href="variables.html" target="_blank">变量与运算符</a>。
             </div>
 
+            <h2 id="avatar">七、说话人小头像（左下角）</h2>
+            <p>文本框左下角的说话人头像<strong>不需要在剧本里逐句声明</strong>：引擎在「名片（speaker）变化」和「立绘合成完成」这两个时刻自动重算，换表情、换服装、角色离场都会自动跟随。整套配置都写在 <code>config/illustration.js</code> 里，不配置也能用（自动取头肩窗口）。</p>
+            <div class="warning-box">
+                <strong>已知问题</strong>：可视化编辑器暂未适配本章的头像配置（新旧版都是），下面这些表目前需要手动写入 <code>illustration.js</code>，编辑器侧的适配会尽快跟进。
+            </div>
+
+            <h3>7.1 显示条件与别名映射</h3>
+            <p>头像显示的硬条件是「<strong>speaker 能解析到场上某个立绘</strong>」。解析顺序如下，任一步命中即显示，全部落空则隐藏：</p>
+            <ol>
+                <li>先查 <code>SPEAKER_ALIAS</code>：<code>SPEAKER_ALIAS[说话人] = "角色名"</code> 时按映射后的名字继续找；值为空字符串（或 <code>null</code>）表示<strong>明确不显示头像</strong>。</li>
+                <li>再看是否直接等于场上立绘的标识符：高级立绘的标识符就是 <code>CHAR_DIFF_CONFIG</code> 的角色名；旧版单图立绘则是图片 ID。</li>
+                <li>最后走引擎内部的「角色名 → 图片 ID」映射：旧版立绘常用 <code>[角色A 中 平 lh1]</code> 这种写法，说话人写「角色A」也能对上 <code>lh1</code>，不需要额外配别名。</li>
+            </ol>
+            <div class="code-block">
+<pre><span class="code-comment">// config/illustration.js</span>
+<span class="code-keyword">window</span>.SPEAKER_ALIAS = {
+    <span class="code-comment">// 剧本里说话人写「小月」，用「月子」的立绘生成头像</span>
+    <span class="code-string">"小月"</span>: <span class="code-string">"月子"</span>,
+    <span class="code-comment">// 引擎自己产出的名片（如「点击继续」）明确不显示头像</span>
+    <span class="code-string">"系统"</span>: <span class="code-string">""</span>
+};</pre>
+            </div>
+            <p>角色离场（<code>[消失 角色A]</code>）、立绘全清、小说模式与 <code>[msgoff]</code> 下头像都会自动收起 —— 头像容器是文本框的子节点，文本框一隐藏它就跟着隐藏，不需要额外处理。</p>
+
+            <h3>7.2 三级取图优先级</h3>
+            <table>
+                <thead>
+                    <tr><th>优先级</th><th>来源</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td><code>CHAR_AVATAR</code></td><td>显式头像图。配了就用这张，不再从立绘上裁；加载失败会自动落到下一级，不会变成空白</td></tr>
+                    <tr><td>2</td><td><code>CHAR_AVATAR_CROP</code></td><td>手工裁切框，相对「整张合成画布」取框，写什么就是什么</td></tr>
+                    <tr><td>3</td><td>自动头肩窗口</td><td>零配置可用：按 40% × 40%、从画布顶端起取框</td></tr>
+                </tbody>
+            </table>
+
+            <h3>7.3 <code>CHAR_AVATAR</code> — 显式头像素材（优先级 1）</h3>
+            <p>适合美术单独精修一张头像（构图、打光都可以不和立绘一致）。好处是路径静态可知，能被位图池预载；代价是表情变化时它不会跟着变。</p>
+            <div class="code-block">
+<pre><span class="code-keyword">window</span>.CHAR_AVATAR = {
+    <span class="code-comment">// 键与 CHAR_DIFF_CONFIG 的键一致：高级立绘 = 角色名；旧版单图 = 图片 ID</span>
+    <span class="code-string">"角色A"</span>: <span class="code-string">"/assets/chars/角色A/avatar.png"</span>
+};</pre>
+            </div>
+
+            <h3>7.4 <code>CHAR_AVATAR_CROP</code> — 手工裁切框（优先级 2）</h3>
+            <p>坐标系是<strong>相对整张合成画布</strong>的百分比：画布的像素尺寸就是 dress 原图的尺寸（服装 + 表情叠加后的整张图）。这与 <code>CHAR_DIFF_CONFIG</code> 里 face 的 x / y <strong>不是同一套坐标</strong>，不能互换 —— 取框时请对着叠加后的整张图量。</p>
+            <ul>
+                <li><code>x</code> / <code>y</code> = 左上角，<code>w</code> / <code>h</code> = 宽高，单位 %（0 ~ 100），且需满足 <code>x+w ≤ 100</code>、<code>y+h ≤ 100</code>。</li>
+                <li>四项都 ≤ 1 时按 0 ~ 1 小数处理（自动 ×100），方便按比例写。</li>
+                <li><code>y</code> 建议写 <code>0</code>：从画布顶端取，发际线以上的头发也会一起进头像，头顶才不会缺一块。</li>
+                <li><code>w</code> / <code>h</code> 决定头像形状：默认自动取框是 40 × 40（头 + 上胸）。</li>
+            </ul>
+            <div class="code-block">
+<pre><span class="code-keyword">window</span>.CHAR_AVATAR_CROP = {
+    <span class="code-comment">// 全局缺省：没写角色名时所有角色共用</span>
+    <span class="code-string">"全局"</span>: { x: 30, y: 0, w: 40, h: 50 },
+    <span class="code-comment">// 角色 + 方位（最细一级，方位名与 CHAR_DIFF_CONFIG 一致）</span>
+    <span class="code-string">"角色A"</span>: {
+        <span class="code-string">"正面"</span>: { x: 30, y: 0, w: 35, h: 40 }
+    }
+};</pre>
+            </div>
+            <p>查找顺序：<code>[角色][方位]</code> → <code>[角色]["默认"]</code> → <code>[角色]["全局"]</code> → <code>["全局"]</code>。字段不合法的框会被跳过并只提示一次，然后继续往下一级回退。</p>
+
+            <h3>7.5 自动头肩窗口（零配置）</h3>
+            <p>三级都不配时的默认行为：比例 <strong>40% × 40%</strong>、从画布顶端起、<strong>横向按表情层（face）中心对齐</strong> —— 所以表情一变、头的位置一变，头像自动跟着走。旧版单图立绘没有表情层信息，横向固定从画布的 30% 处起取。</p>
+            <div class="tip-box">
+                <strong>什么时候该用 7.3 / 7.4：</strong>自动窗口按「头在画布上方居中」的常见构图设计。如果某张立绘的头偏左、偏右、特别大或特别小，自动框就会裁偏 —— 这时用 <code>CHAR_AVATAR_CROP</code> 手工定框，或者用 7.6 的 <code>CHAR_AVATAR_TRANSFORM</code> 直接平移 / 缩放取景。
+            </div>
+
+            <h3>7.6 <code>CHAR_AVATAR_TRANSFORM</code> — 位置与缩放（高级立绘）</h3>
+            <p>用于把裁好的头像在<strong>左下角基准位</strong>上做微调。三个数值的语义与 <code>CHAR_DIFF_CONFIG</code> 的 x / y / z 对齐：</p>
+            <table>
+                <thead>
+                    <tr><th>字段</th><th>含义</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>x</code></td><td>水平位移，单位 %，<strong>正值向右</strong>；相对<strong>头像框宽</strong>（默认 220u，1% ≈ 2u），不是相对舞台</td></tr>
+                    <tr><td><code>y</code></td><td>垂直位移，单位 %，<strong>正值向上</strong>，步长同样按头像框宽换算</td></tr>
+                    <tr><td><code>z</code></td><td>缩放增量，单位 %，<code>0</code> = 原始大小，<code>+20</code> = 放大到 120%，<code>-50</code> = 缩小到 50%（换算同差分：<code>(100 + z) / 100</code>）</td></tr>
+                </tbody>
+            </table>
+            <div class="code-block">
+<pre><span class="code-keyword">window</span>.CHAR_AVATAR_TRANSFORM = {
+    <span class="code-comment">// 全局缺省：所有角色共用</span>
+    <span class="code-string">"全局"</span>: { x: 0, y: 0, z: 0 },
+    <span class="code-comment">// 角色级（不带方位，该角色所有方位共用）</span>
+    <span class="code-string">"角色A"</span>: { x: -10, y: -10, z: -30 },
+    <span class="code-comment">// 角色 + 方位（最细一级）</span>
+    <span class="code-string">"角色B"</span>: {
+        <span class="code-string">"正面"</span>: { x: 0, y: 5, z: 0 },
+        <span class="code-string">"侧面"</span>: { x: -8, y: 0, z: -10 }
+    }
+};</pre>
+            </div>
+            <p>查找顺序：<code>[角色][方位]</code> → <code>[角色]["默认"]</code> → <code>[角色]["全局"]</code> → <code>[角色]</code>（扁平写法）→ <code>["全局"]</code>。<strong>不配 = 原地不动、原始大小</strong>。</p>
+            <div class="warning-box">
+                <strong>注意</strong>：头像框不会被裁切，<code>y</code> 取正值把头像往上挪、<code>z</code> 取正值放大时，超出原框的部分照常显示（只有超出屏幕顶端才会被窗口切掉）；如果挪得太多盖住正文，请同步把 <code>x</code> 加大一点 —— 文本框的左缩进会随 <code>x</code> / <code>z</code> 自动跟着变。
+            </div>
+
+            <h3>7.7 旧版单图立绘：另一张取景表</h3>
+            <p>旧版单图立绘（<code>CHAR_CONFIG</code> 那种整张图）用的是另一张表 <code>CHAR_AVATAR_TRANSFORM_LEGACY</code>：字段与语义和 7.6 完全一致，键可以是角色名、图片 ID 或 <code>"全局"</code>，只在场上立绘是旧版单图时生效；旧版这边的 <code>CHAR_AVATAR</code> / <code>CHAR_AVATAR_CROP</code> 同样用<strong>图片 ID</strong> 作键（旧版没有角色名这个概念）。</p>
+            <p>写法、查找顺序与示例统一放在旧版页面，避免两处重复：<a href="chars.html#chars-legacy-transform" target="_blank">立绘控制教程 · 16.3 左下角说话人头像</a>。</p>
+
+            <h3>7.8 运行期调参（控制台）</h3>
+            <p>不想反复改文件时，可以直接在控制台里试值，满意后再抄进配置：</p>
+            <div class="code-block">
+<pre><span class="code-comment">// 临时覆盖（优先于 CHAR_AVATAR_TRANSFORM / _LEGACY 配置）</span>
+SpeakerAvatar.<span class="code-keyword">setTransform</span>(-5, 8, 10);   <span class="code-comment">// x=-5% y=+8% 取景放大到 110%</span>
+SpeakerAvatar.<span class="code-keyword">getTransform</span>();             <span class="code-comment">// 当前生效值 + source / table</span>
+SpeakerAvatar.<span class="code-keyword">clearTransform</span>();           <span class="code-comment">// 撤销覆盖，回到配置文件</span>
+SpeakerAvatar.<span class="code-keyword">diagnose</span>();                 <span class="code-comment">// 诊断：说话人、场上角色、取框、变换来源</span>
+SpeakerAvatar.<span class="code-keyword">reset</span>();                    <span class="code-comment">// 清空缓存并重算</span>
+SpeakerAvatar.enabled = <span class="code-keyword">false</span>;          <span class="code-comment">// 临时关闭整套头像</span></pre>
+            </div>
+            <p><code>diagnose()</code> 返回的 <code>transform.table</code> 会直接写出命中的配置键，例如 <code>CHAR_AVATAR_TRANSFORM_LEGACY[月子]</code> —— 排查「改了配置但没反应」时先看这一项：表名不对说明场上是另一种立绘类型，键名不对说明角色名 / 图片 ID 没对上。</p>
+
         </main>
         </div>
         </div>

@@ -886,6 +886,74 @@ chars: <span class="code-string">"[消失 all]"</span></pre>
 					- 空状态时调用不会报错<br>
 					- 完全兼容原有的单立绘清除功能
 				</div>
+
+				<h2 id="chars-legacy-transform">16. 默认布局校准：<code>CHAR_LEGACY_TRANSFORM</code></h2>
+				<p>旧版立绘（<code>CHAR_CONFIG</code> 里那种整张图）的位置与大小只有 <code>[中 平]</code> 一套内置默认值：<strong>中 = 50%、平 = 0、高度 = 100%</strong>。剧本里的 <code>[左]</code> / <code>[上]</code> / <code>10%</code> 只能在当次显示时临时挪动与缩放，<strong>没有针对单张图的基准配置</strong> —— 一旦这张图的默认表现就与预期不符（例如全身像贴底后脚被切掉、半身像缩在画面底部），就只能去改图，无法在配置里修正。</p>
+				<p>V3.0.3 起可用 <code>window.CHAR_LEGACY_TRANSFORM</code> 给<strong>每张旧版立绘</strong>一个自己的基准，语义与高级立绘 <code>CHAR_DIFF_CONFIG</code> 里的 <code>x</code> / <code>y</code> / <code>z</code> 对齐。设置基准的原因就是「这张图在 <code>[中 平]</code> 时本来就不在正确位置」，所以基准层会先把它摆正，剧本里再写任何位置与缩放都在这之上叠加。</p>
+
+				<h3>16.1 配置写法与查找顺序</h3>
+				<div class="code-block">
+					<pre><span class="code-comment">// config/illustration.js</span>
+<span class="code-keyword">window</span>.CHAR_LEGACY_TRANSFORM = {
+    <span class="code-comment">// 全局缺省：所有旧版立绘共用（可选，注释掉 = 不设）</span>
+    <span class="code-string">"全局"</span>: { x: 50, y: 0, z: 0 },
+    <span class="code-comment">// 按图片 ID（CHAR_CONFIG / CHAR_CONFIG_SUB 的键）逐张校准</span>
+    <span class="code-string">"lh0"</span>: { x: 52, y: 6, z: -8 },
+    <span class="code-comment">// 按剧本里的角色名：该角色所有旧版立绘共用一套基准</span>
+    <span class="code-string">"月子"</span>: { x: 48, y: 4, z: 0 }
+};</pre>
+				</div>
+				<p><strong>查找顺序</strong>：角色名 → 图片 ID → <code>"全局"</code> → 内置默认值。角色名优先，所以改同一角色的另一张图时不用动两张表；只写 <code>y</code> 也不会把 <code>x</code> 拖成 0，缺失字段按单项默认值补齐。</p>
+
+				<table>
+					<thead>
+						<tr><th>字段</th><th>含义</th><th>默认值</th></tr>
+					</thead>
+					<tbody>
+						<tr><td><code>x</code></td><td>水平位置，屏幕宽度百分比。<code>50</code> = 正中央（<code>[中]</code> 的默认值），0 = 左边缘，100 = 右边缘</td><td><code>50</code></td></tr>
+						<tr><td><code>y</code></td><td>垂直位置，距 <code>#character-container</code> 底部的百分比。<code>0</code> = 贴底（<code>[平]</code> 的默认值），正值向上、负值向下</td><td><code>0</code></td></tr>
+						<tr><td><code>z</code></td><td>大小，缩放增量百分比。<code>0</code> = 100%，<code>+20</code> = 120%，<code>-30</code> = 70%</td><td><code>0</code></td></tr>
+					</tbody>
+				</table>
+
+				<h3>16.2 与剧本修饰词的叠加关系</h3>
+				<p>配置是<strong>基准层</strong>，剧本是<strong>叠加层</strong>，一律相加：最终位置 = 关键词位置 + 基准位移，最终大小 = 剧本缩放 + 基准缩放。</p>
+				<table>
+					<thead>
+						<tr><th>剧本写法</th><th>最终结果（以 <code>lh0</code>: x=52, y=6, z=-8 为例）</th></tr>
+					</thead>
+					<tbody>
+						<tr><td><code>[中 平]</code></td><td>水平 52%、底部 6%、大小 92%（正好等于基准值）</td></tr>
+						<tr><td><code>[左 平]</code></td><td>水平 27%（25 + 2）、底部 6%，整张图跟着基准一起左移</td></tr>
+						<tr><td><code>[上]</code></td><td>底部 31%（25 + 6）</td></tr>
+						<tr><td><code>x:10% y:-5%</code></td><td>水平 <code>calc(50% + 12%)</code>、底部 1%，精确坐标同样在基准之上</td></tr>
+						<tr><td><code>10%</code></td><td>大小 102%（110 - 8），百分比直接相加</td></tr>
+					</tbody>
+				</table>
+				<div class="warning-box">
+					<strong>注意</strong>：整张表默认是空的（键全部注释），所以升级到 V3.0.3 后旧版立绘的画面与之前完全一致，只有你填了哪一张，哪一张才会变。新系统（<code>CHAR_DIFF_CONFIG</code>）不读这张表 —— 高级立绘的位置与大小直接写在自己条目里即可。
+				</div>
+				<div class="tip-box">
+					<strong>顺带说明</strong>：<code>平</code> / <code>flat</code> 现在算作「显式指定的垂直默认值」。此前 <code>[上]</code> 之后再写 <code>[中 平]</code> 会沿用上一句的 <code>bottom</code>、回不到贴底，基准的 <code>y</code> 也会被继承吞掉；V3.0.3 起 <code>[中 平]</code> 能正确回到基准。另外，同一角色换图（交叉淡入）时按新图自己的基准大小显示，不再沿用上一张的高度。
+				</div>
+
+				<h3>16.3 左下角说话人头像（旧版专表）</h3>
+				<p>旧版立绘只有一整张图，头像只能从整图上按「头肩窗口」取框，构图不同的图必然有人被裁偏。V3.0.3 同时新增 <code>CHAR_AVATAR_TRANSFORM_LEGACY</code>，可按角色名或图片 ID 给旧版立绘单独调整头像的取景位置与缩放：</p>
+				<div class="code-block">
+					<pre><span class="code-keyword">window</span>.CHAR_AVATAR_TRANSFORM_LEGACY = {
+    <span class="code-comment">// 键 = 角色名（推荐）或图片 ID；也可写 "全局"</span>
+    <span class="code-string">"月子"</span>: { x: -6, y: 2, z: 15 }
+};</pre>
+				</div>
+				<p>三个数值的语义与高级立绘完全一致：<code>x</code> 正值右移、<code>y</code> 正值上移（步长按头像框宽换算）、<code>z</code> 正值放大取景（<code>+20</code> = 120%）。</p>
+				<p><strong>查找顺序</strong>：角色名 → 图片 ID → <code>"全局"</code> → <code>CHAR_AVATAR_TRANSFORM[图片 ID]</code> → 零值。只对旧版单图立绘生效，高级立绘仍读 <code>CHAR_AVATAR_TRANSFORM</code>，两条链路互不干扰。旧版这边的 <code>CHAR_AVATAR</code> / <code>CHAR_AVATAR_CROP</code> 同样用<strong>图片 ID</strong> 作键（旧版没有角色名这个概念）。</p>
+				<div class="tip-box">
+					<strong>调参手感</strong>：先用 <code>z</code> 定大小（脸在框里占多大），再用 <code>y</code> 把头顶 / 下巴对齐到框顶，最后用 <code>x</code> 调水平。整张表默认是空的，不配置时与升级前完全一致；自动取框、手工裁切框、运行期调参的完整说明见 <a href="charsnew.html#avatar" target="_blank">高级立绘系统详细教学 · 七、说话人小头像</a>。
+				</div>
+				<div class="warning-box">
+					<strong>已知问题</strong>：可视化编辑器暂未适配说话人头像的配置，本节这张表与 <code>CHAR_AVATAR</code> 系列都需手写；具体说明见 <a href="charsnew.html#avatar" target="_blank">高级立绘系统详细教学 · 七</a> 开头。
+				</div>
+
             <div class="tip-box">
                 <strong>延伸阅读：</strong>本页讲的是立绘「在剧本里怎么写」。立绘图片本身的目录与命名规则请见 <a href="assets.html" target="_blank">资源管理与配置</a>；两层叠加（dress / face）、3D 坐标与动作动画的完整配置请见 <a href="charsnew.html" target="_blank">高级立绘系统详细教学</a>；立绘在引擎层对外暴露的方法请见 <a href="API.html#chars" target="_blank">引擎对外 API 参考</a> 第 7 节；把常用立绘组合封装成一条短指令的写法请见 <a href="KSmacro.html#char" target="_blank">KS 宏与 DSL 语法指南</a> 第 7 节。
             </div>
