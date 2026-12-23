@@ -755,6 +755,41 @@
 			color: #a89a87;
 		}
 
+		/* 右下角浮动按钮（联动页主题，由 js/site-chrome.js 生成） */
+		#backToTopBtn,
+		#scrollToBottomBtn {
+			position: fixed;
+			right: 20px;
+			z-index: 99;
+			display: none;
+			padding: 10px 20px;
+			background: var(--red);
+			color: #fff;
+			border: 3px solid var(--ink);
+			border-radius: 999px;
+			font-size: 14px;
+			font-weight: 800;
+			cursor: pointer;
+			box-shadow: 4px 4px 0 var(--ink);
+		}
+
+		#backToTopBtn {
+			bottom: 20px;
+		}
+		#backToTopBtn:hover {
+			background: var(--red-deep);
+		}
+
+		#scrollToBottomBtn {
+			bottom: 78px;
+			background: var(--ink);
+			border-color: var(--red);
+			box-shadow: 4px 4px 0 var(--red);
+		}
+		#scrollToBottomBtn:hover {
+			background: var(--red-deep);
+		}
+
 		/* --- 响应式 --- */
 		@media (max-width: 900px) {
 			.two-way,
