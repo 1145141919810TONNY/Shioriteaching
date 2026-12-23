@@ -368,7 +368,7 @@
 					<h2>2026年10月3日</h2>
 					<p>这是一条测试公告：本教学网页目前处于新版本的先行测试阶段，站内所有新内容尚未正式上线与发布。<br>
 						网页中目前可能存在一些错误，请多多包涵。<br>
-预告中的主要功能请浏览<a href="html/Important_Update.html" target="_blank">重要联合更新日志</a>。<br>
+预告中的主要功能请浏览<a href="Important_Update.html" target="_blank">重要联合更新日志</a>。<br>
 需说明的是，预告内容仅供参考，实际正式上线时功能可能会更加丰富（本页面已列举的功能均已实现完毕），目前正处于最后的测试阶段，后续仍可能追加新功能。<br>
 目前网页的状态大部分为引擎核心V3.0.0状态的内容，V2.2.0前部分内容仍适用。
 					</p>
@@ -470,35 +470,10 @@
 			</main>
 		</div>
 
-	<button id="scrollToBottomBtn">滚到底部</button>
-	<button id="backToTopBtn">回到顶部</button>
 
-<footer class="site-footer">
-		<div class="footer-col">
-			<h4>开源项目</h4>
-			<p><a href="https://github.com/1145141919810TONNY/webgalgameengine" target="_blank">引擎本体与启动器</a> · <a href="license_engine.html" target="_blank">使用协议</a> · <a href="https://github.com/1145141919810TONNY/webgalgameengine/blob/main/license.txt" target="_blank">GitHub</a></p>
-			<p><a href="https://github.com/1145141919810TONNY/Shiori-editor" target="_blank">可视化编辑器</a> · <a href="license_editor.html" target="_blank">使用协议</a> · <a href="https://github.com/1145141919810TONNY/Shiori-editor/blob/main/license.txt" target="_blank">GitHub</a></p>
-			<p><a href="https://github.com/1145141919810TONNY/ShioriPlugin" target="_blank">引擎插件专属仓库</a></p>
-		</div>
-		<div class="footer-col">
-			<h4>闭源项目</h4>
-			<p><a href="https://github.com/1145141919810TONNY/Shiori-manager" target="_blank">管理器与签发器</a></p>
-			<p><a href="license_manager.html" target="_blank">管理器使用协议</a> · <a href="https://github.com/1145141919810TONNY/Shiori-manager/blob/main/license.txt" target="_blank">GitHub</a></p>
-                <p><a href="license_signer.html" target="_blank">签发器使用协议</a> · <a href="https://github.com/1145141919810TONNY/Shiori-manager/blob/main/licensesigner.txt" target="_blank">GitHub</a></p>
-		</div>
-		<div class="footer-col">
-			<h4>第三方开源协议</h4>
-			<p><a href="opensource_engine.html" target="_blank">启动器</a> · <a href="https://github.com/1145141919810TONNY/webgalgameengine/blob/main/OPEN_SOURCE_LICENSES.txt" target="_blank">GitHub</a> | <a href="opensource_manager.html" target="_blank">管理器</a> · <a href="https://github.com/1145141919810TONNY/Shiori-manager/blob/main/OPEN_SOURCE_LICENSES_SIGNER.txt" target="_blank">GitHub</a> <br/>
-				<a href="opensource_signer.html" target="_blank">签发器</a> · <a href="https://github.com/1145141919810TONNY/Shiori-manager/blob/main/OPEN_SOURCE_LICENSES.txt" target="_blank">GitHub</a> | <a href="opensource_editor.html" target="_blank">编辑器</a> · <a href="https://github.com/1145141919810TONNY/Shiori-editor/blob/main/OPEN_SOURCE_LICENSES.txt" target="_blank">GitHub</a></p>
-			
-		</div>
-		<p class="footer-copyright" style="text-align:center"><a href="MIT_LICENSE.html" target="_blank">本网页采用 MIT License 协议</a> · <a href="https://github.com/1145141919810TONNY/Shioriteaching/blob/main/LICENSE" target="_blank">GitHub</a>，与 Shiori 其他项目协议不同，详情请参照各自的协议文件<br>
-			<a href="https://1145141919810tonny.github.io/Shioriteaching/" target="_blank">GitHub Pages 在线服务</a> · <a href="https://wakudemo.cn/games/100266" target="_blank">WakuDemo 应用商店</a>
-				&nbsp;&nbsp;&nbsp;&nbsp;联系方式：<a href="mailto:3099637681@qq.com">QQ</a> · <a href="https://space.bilibili.com/87412647" target="_blank">bilibili</a><br>
-			Copyright &copy; <span class="footer-year"></span> bilibili 月が綺麗ですね_ All Rights Reserved.</p>
-	</footer>
+<script src="../js/site-chrome.js" data-site-chrome data-scroll-bottom></script>
 	
-	<script>document.querySelectorAll('.footer-year').forEach(function(e){e.textContent=new Date().getFullYear()})</script>
+	
 
 	<script>
 		// ===== 图片灯箱 =====
@@ -595,36 +570,13 @@
 			window.addEventListener('scroll', function() {
 				updateActive();
 
-				var btn = document.getElementById('backToTopBtn');
-				if (btn) {
-					btn.style.display = window.scrollY > 300 ? 'block' : 'none';
-				}
-				var sbtn = document.getElementById('scrollToBottomBtn');
-				if (sbtn) {
-					var docHeight = document.documentElement.scrollHeight;
-					var winHeight = window.innerHeight;
-					var atBottom = (window.scrollY + winHeight) >= docHeight - 50;
-					sbtn.style.display = (docHeight > winHeight + 10 && !atBottom) ? 'block' : 'none';
-				}
+
+
 			});
 
 			updateActive();
 
-			// Back to top
-			var backToTopBtn = document.getElementById('backToTopBtn');
-			if (backToTopBtn) {
-				backToTopBtn.addEventListener('click', function() {
-					window.scrollTo({ top: 0, behavior: 'smooth' });
-				});
-			}
-
 			// Scroll to bottom
-			var scrollToBottomBtn = document.getElementById('scrollToBottomBtn');
-			if (scrollToBottomBtn) {
-				scrollToBottomBtn.addEventListener('click', function() {
-					window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-				});
-			}
 		})();
 	</script>
 </body>
