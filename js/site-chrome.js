@@ -7,14 +7,10 @@
 
 	function getInfo() {
 		var cfg = document.querySelector('script[data-site-chrome]');
-		var rootUrl;
-		if (cfg && cfg.getAttribute('src')) {
-			// 脚本固定位于站点根目录下的 js/，由脚本地址反推站点根，不依赖页面层级
-			rootUrl = new URL('..', new URL('./', new URL(cfg.getAttribute('src'), location.href)));
-		} else {
-			rootUrl = new URL('./', location.href);
-		}
-		var linkPrefix = new URL('html/', rootUrl).href;
+		var src = cfg && cfg.getAttribute('src') ? cfg.getAttribute('src').replace(/\\/g, '/') : '';
+		// 脚本位于 <站点根>/js/，src 中的 "../" 层数即当前页到站点根的距离
+		var up = (src.match(/\.\.\//g) || []).length;
+		var linkPrefix = new Array(up + 1).join('../') + 'html/';
 		return {
 			linkPrefix: linkPrefix,
 			footerHtml: (cfg && cfg.hasAttribute('data-footer-collab') ? COLLAB_FOOTER : STANDARD_FOOTER).replace(/@P@/g, linkPrefix),
