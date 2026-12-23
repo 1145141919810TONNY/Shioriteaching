@@ -336,7 +336,6 @@
 			}
 		}
 
-		/* 回到顶部 / 滚到底部 / 全部展开 / 全部收起 —— 右下角固定按钮通用样式 */
 		.float-btn {
 			position: fixed;
 			right: 20px;
@@ -358,27 +357,6 @@
 		}
 		.float-btn:active {
 			transform: translateY(1px);
-		}
-
-		#backToTopBtn {
-			bottom: 60px;
-			background-color: #3498db;
-		}
-		#backToTopBtn:hover {
-			background-color: #2980b9;
-		}
-
-		#scrollToBottomBtn {
-			bottom: 20px;
-			background-color: #e67e22;
-		}
-		#scrollToBottomBtn:hover {
-			background-color: #d35400;
-		}
-
-		/* 回到顶部/滚到底部初始隐藏，通过 JS 控制显示 */
-		#backToTopBtn, #scrollToBottomBtn {
-			display: none;
 		}
 
 		/* 全部展开/收起始终可见 */

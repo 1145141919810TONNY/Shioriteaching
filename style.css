@@ -472,76 +472,49 @@ h4.update-title {
 	border-radius: 2px;
 }
 
-/* 定义回到顶部按钮的样式 */
-#backToTopBtn {
-	position: fixed;
-	/* 固定位置 */
-	bottom: 20px;
-	/* 距离底部20像素 */
-	right: 20px;
-	/* 距离右侧20像素 */
-	display: none;
-	/* 初始隐藏 */
-	padding: 10px 20px;
-	/* 内边距 */
-	background-color: #ff8726;
-	/* 蓝色背景 */
-	color: white;
-	/* 白色文字 */
-	border: none;
-	/* 无边框 */
-	border-radius: 5px;
-	/* 圆角 */
-	cursor: pointer;
-	/* 鼠标悬停时显示手型 */
-	z-index: 1000;
-	/* 确保按钮在最上层 */
-	font-size: 14px;
-	/* 字体大小 */
-	outline: none;
-	/* 去掉点击时的边框 */
-	transition: opacity 0.3s ease;
-	/* 透明度过渡效果 */
-}
-
-#backToTopBtn:hover {
-	opacity: 0.8;
-	/* 鼠标悬停时降低透明度 */
-}
-
-/* 滚到底部按钮CSS */
+/* 右下角浮动按钮：回到顶部 / 滚到底部（由 js/site-chrome.js 统一生成） */
+#backToTopBtn,
 #scrollToBottomBtn {
 	position: fixed;
-	bottom: 60px;
-	/* 放置在回到顶部按钮上方 */
 	right: 20px;
+	display: none;
 	padding: 10px 20px;
-	background-color: #3498db;
-	/* 蓝色背景 */
 	color: white;
 	border: none;
 	border-radius: 5px;
 	cursor: pointer;
-	z-index: 1000;
-	/* 确保在最上层 */
+	z-index: 999;
 	font-size: 14px;
 	outline: none;
-	transition: background-color 0.3s, transform 0.3s;
-	/* 只保留颜色和位置变换的过渡 */
-	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 	font-weight: 600;
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+	transition: background-color 0.3s, transform 0.3s;
 }
 
+#scrollToBottomBtn {
+	bottom: 20px;
+	background-color: #e67e22;
+}
 #scrollToBottomBtn:hover {
-	background-color: #2980b9;
+	background-color: #d35400;
 	transform: translateY(-2px);
-	/* 悬停时轻微上移 */
 	box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
 }
-
 #scrollToBottomBtn:active {
 	transform: translateY(1px);
-	/* 点击时轻微下移 */
+}
+
+#backToTopBtn {
+	bottom: 60px;
+	background-color: #3498db;
+}
+#backToTopBtn:hover {
+	background-color: #2980b9;
+	transform: translateY(-2px);
+	box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+}
+#backToTopBtn:active {
+	transform: translateY(1px);
 }
 
 /* --- 容器 --- */
